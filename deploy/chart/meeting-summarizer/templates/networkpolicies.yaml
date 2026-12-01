@@ -2,7 +2,9 @@
 The tenant's own allow rules, on top of the platform's default deny and DNS (D56). Peers are this namespace's pods,
 the platform's ranges for this tenant, and for the models Job the internet on 443 with private ranges excepted:
 the platform's rule platform-tenant-network-policy judges every one of them. Nothing calls in: KEDA reads the queue,
-not the pods, and the checks use kubectl port-forward.
+not the pods, and the checks use kubectl port-forward. With network.modelEgress fqdn (AKS, D58) the models Job reaches
+Hugging Face by name instead, and in Azure mode the Functions pods reach Entra ID by name: CiliumNetworkPolicies at
+the end, judged by the platform's FQDN rule.
 */ -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -37,7 +39,7 @@ spec:
       ports:
         - { protocol: TCP, port: 11434 }
     {{- end }}
-{{- if .Values.models.enabled }}
+{{- if and .Values.models.enabled (eq .Values.network.modelEgress "cidr") }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -83,4 +85,15 @@ spec:
               {{- include "meeting.selector" (dict "root" . "component" "worker") | nindent 14 }}
       ports:
         - { protocol: TCP, port: 11434 }
+{{- end }}
+{{- if and .Values.models.enabled (eq .Values.network.modelEgress "fqdn") }}
+---
+{{ include "meeting.byName" (dict "root" . "name" "model-downloads-by-name" "components" (list "models") "hosts" .Values.network.fqdn.modelHosts) }}
+{{- end }}
+{{- if .Values.azure.enabled }}
+---
+{{ include "meeting.byName" (dict "root" . "name" "functions-by-name" "components" (list "http" "worker") "hosts" .Values.azure.fqdnHosts) }}
+{{- end }}
+{{- if not (has .Values.network.modelEgress (list "cidr" "fqdn")) }}
+{{- fail (printf "network.modelEgress must be cidr or fqdn, got %q" .Values.network.modelEgress) }}
 {{- end }}

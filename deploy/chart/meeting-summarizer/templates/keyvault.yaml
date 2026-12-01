@@ -1,0 +1,65 @@
+{{- if .Values.azure.enabled }}
+{{- /*
+Azure mode (D58): the operator writes the host keys (and any secret settings) into the tenant's vault; the Secrets
+Store CSI driver reads them with the tenant's workload identity (clientID) when a Functions pod starts.
+<release>-function-keys mounts the key files where the host reads them (AzureWebJobsSecretStorageType: kubernetes);
+<release>-settings, only when secretSettings.keys is not empty, syncs them into secretSettings.secretName for env
+vars. On AKS meetings has none: every connection is its workload identity.
+*/ -}}
+{{- $azure := .Values.azure }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ .Release.Name }}-function-keys
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "meeting.labels" . | nindent 4 }}
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: {{ $azure.clientId | quote }}
+    tenantId: {{ $azure.tenantId | quote }}
+    keyvaultName: {{ $azure.keyVault.name | quote }}
+    objects: |
+      array:
+        {{- range $azure.keyVault.keyFiles }}
+        - |
+          objectName: {{ include "meeting.vaultName" . }}
+          objectType: secret
+          objectAlias: {{ . }}
+        {{- end }}
+{{- if .Values.secretSettings.keys }}
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ .Release.Name }}-settings
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "meeting.labels" . | nindent 4 }}
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: {{ $azure.clientId | quote }}
+    tenantId: {{ $azure.tenantId | quote }}
+    keyvaultName: {{ $azure.keyVault.name | quote }}
+    objects: |
+      array:
+        {{- range .Values.secretSettings.keys }}
+        - |
+          objectName: {{ include "meeting.vaultName" . }}
+          objectType: secret
+          objectAlias: {{ . }}
+        {{- end }}
+  secretObjects:
+    - secretName: {{ .Values.secretSettings.secretName }}
+      type: Opaque
+      data:
+        {{- range .Values.secretSettings.keys }}
+        - objectName: {{ . }}
+          key: {{ . }}
+        {{- end }}
+{{- end }}
+{{- end }}

@@ -141,6 +141,15 @@ jobs:
         run: |
           set -o pipefail
           helm template meetings deploy/chart/meeting-summarizer -n meetings -f deploy/chart/ci-values.yaml | grep -c '^kind:'
+      - name: Azure mode renders (workload identity, Key Vault CSI, queue scaler, models by name; D58)
+        run: |
+          set -o pipefail
+          helm lint deploy/chart/meeting-summarizer -f deploy/chart/ci-values-azure.yaml
+          helm template meetings deploy/chart/meeting-summarizer -n meetings -f deploy/chart/ci-values-azure.yaml > azure.yaml
+          for kind in SecretProviderClass CiliumNetworkPolicy; do grep -q "^kind: $kind" azure.yaml || { echo "no $kind"; exit 1; }; done
+          if grep -q '^kind: ServiceAccount' azure.yaml; then echo "rendered a ServiceAccount"; exit 1; fi
+          if grep -q 'cidr: 0.0.0.0/0' azure.yaml; then echo "rendered 0.0.0.0/0"; exit 1; fi
+          grep -c '^kind:' azure.yaml
       - name: No image, no render (a cluster runs what CI built, D56)
         run: |
           if helm template meetings deploy/chart/meeting-summarizer -n meetings > /dev/null 2> err.txt; then

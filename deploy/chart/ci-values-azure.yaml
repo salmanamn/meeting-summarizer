@@ -1,0 +1,29 @@
+# CI only (the chart job): Azure mode rendered with made-up values (D58). The platform repo fills the real ones from
+# the stack at deploy time.
+image:
+  repository: registry.example/meeting-summarizer
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+settings:
+  STT_MODEL: stt-tiny
+secretSettings:
+  keys: []
+azure:
+  enabled: true
+  serviceAccount: meetings
+  tenantId: 00000000-0000-0000-0000-000000000000
+  clientId: 22222222-2222-2222-2222-222222222222
+  keyVault:
+    name: kv-meet-example
+    keyFiles:
+      [host.master, host.function.default, functions.meeting_status.default]
+keda:
+  queue:
+    accountName: stmeetexample
+    clusterTriggerAuthentication: meetings-queue-identity
+network:
+  egress:
+    - cidr: 192.0.2.0/26 # TEST-NET-1: never routed
+      ports: [443]
+  modelEgress: fqdn
+models:
+  enabled: truess
