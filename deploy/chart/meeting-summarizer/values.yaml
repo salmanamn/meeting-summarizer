@@ -35,6 +35,28 @@ worker:
     requests: { cpu: 400m, memory: 768Mi }
     limits: { memory: 1536Mi }
 
+# The Functions hosts' root filesystem is read-only; /tmp is the only writable path (an emptyDir). The platform's
+# M7 probe ran both hosts that way on minikube and the host wrote nothing else (D58).
+tmp:
+  sizeLimit: 256Mi
+
+# Azure mode (AKS, the platform's M7): the Functions pods run as the service account the platform creates and
+# annotates with the tenant's managed identity; the AKS webhook injects the token file and AZURE_* env, and the
+# app and the host's identity connections authenticate with it (no keys, D58).
+azure:
+  enabled: false
+  serviceAccount: "" # required with azure.enabled: the platform's (meetings), never created by this chart
+  tenantId: ""
+  clientId: "" # the tenant identity's client id (Key Vault CSI authenticates with it too)
+  # The host keys (and any secretSettings.keys) come from this vault through the Secrets Store CSI driver: each
+  # file/key name maps to a vault secret named with . and _ as - (host.master -> host-master).
+  keyVault:
+    name: ""
+    keyFiles: [] # every key file the host reads (the platform lists them)
+  # Egress by name (CiliumNetworkPolicy): Entra ID for the token exchange. Data services through their private
+  # endpoints by address (network.egress).
+  fqdnHosts: [login.microsoftonline.com]
+
 # The worker is scaled by KEDA from the queue's length (azure-queue scaler; the connection comes from a
 # ClusterTriggerAuthentication the platform owns).
 keda:
@@ -45,6 +67,9 @@ keda:
   queue:
     name: meeting-events
     clusterTriggerAuthentication: meetings-queue
+    # Azure mode: the storage account's name; KEDA's azure-queue scaler then authenticates with KEDA's own
+    # workload identity through the platform's ClusterTriggerAuthentication (D58), not a connection string.
+    accountName: ""
 
 # Whisper's files (D56): a Job downloads the locked models into a volume once, every worker checks them before it
 # starts and mounts them read-only. On Azure the worker uses Speech batch transcription and needs none (D52).
@@ -62,6 +87,15 @@ models:
 network:
   # Where the data services are: ranges and ports (exactly as the platform lists them for this tenant).
   egress: []
+  # How the models Job reaches Hugging Face: cidr (NetworkPolicy, the internet on 443 with private ranges
+  # excepted: the laptop) or fqdn (CiliumNetworkPolicy, these host names only: AKS with Cilium, D58).
+  modelEgress: cidr
+  fqdn:
+    modelHosts: # Hugging Face's API, its CDNs and the Xet bridge that serves large files (as arabic-voice-assistant)
+      - huggingface.co
+      - "*.hf.co"
+      - "*.xethub.hf.co"
+      - "*.*.cdn.hf.co"
   # The models Job only: HTTPS to the internet, private ranges excepted (the platform's D31 judges it).
   modelDownloads:
     ports: [443]

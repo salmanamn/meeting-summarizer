@@ -4,7 +4,7 @@ Generated from the headings of [decisions.md](decisions.md) by `scripts/decision
 hand. `tests/unit/test_decisions.py` fails when this file and the headings disagree, or when a number is
 missing or used twice.
 
-57 decisions (D1–D57): 30 updated by a later one, 2 with a status of
+58 decisions (D1–D58): 31 updated by a later one, 2 with a status of
 their own (open questions, workarounds); the rest accepted as written.
 
 | # | Decision | Status |
@@ -64,5 +64,6 @@ their own (open questions, workarounds); the rest accepted as written.
 | [D53](decisions.md#d53--state-at-the-close-m8) | State at the close (M8) | accepted |
 | [D54](decisions.md#d54--the-app-as-a-functions-container-for-project-7s-cluster) | The app as a Functions container, for Project 7's cluster | accepted |
 | [D55](decisions.md#d55--in-a-container-the-job-reads-a-queue-event-grid--storage-queue--queue-trigger) | In a container the job reads a queue: Event Grid → storage queue → queue trigger | accepted |
-| [D56](decisions.md#d56--the-helm-chart-and-whispers-files-in-a-pod) | The Helm chart, and Whisper's files in a pod | accepted |
+| [D56](decisions.md#d56--the-helm-chart-and-whispers-files-in-a-pod) | The Helm chart, and Whisper's files in a pod | accepted; updated by D58 |
 | [D57](decisions.md#d57--ci-the-chart-and-the-image) | CI: the chart and the image | accepted |
+| [D58](decisions.md#d58--azure-mode-for-aks-workload-identity-the-keys-from-key-vault-keda-on-the-queue-by-identity-read-only-root-models-by-name-updates-d56) | Azure mode for AKS: workload identity, the keys from Key Vault, KEDA on the queue by identity, read-only root, models by name | accepted; updates D56 |

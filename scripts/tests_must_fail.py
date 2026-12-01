@@ -410,6 +410,20 @@ MUTATIONS = [
         "",
         "tests/unit/test_container.py",
     ),
+    Mutation(
+        "chart-writable-root",
+        "deploy/chart/meeting-summarizer/templates/_helpers.tpl",
+        "      readOnlyRootFilesystem: true\n    resources:\n      {{- toYaml .resources | nindent 6 }}",
+        "    resources:\n      {{- toYaml .resources | nindent 6 }}",
+        "tests/unit/test_chart.py",
+    ),
+    Mutation(
+        "chart-models-by-address-on-aks",
+        "deploy/chart/meeting-summarizer/templates/networkpolicies.yaml",
+        '{{- if and .Values.models.enabled (eq .Values.network.modelEgress "cidr") }}',
+        "{{- if .Values.models.enabled }}",
+        "tests/unit/test_chart.py",
+    ),
 ]
 
 

@@ -16,6 +16,9 @@ spec:
       labels:
         {{- include "meeting.labels" . | nindent 8 }}
         app.kubernetes.io/component: worker
+        {{- if .Values.azure.enabled }}
+        azure.workload.identity/use: "true" # the AKS webhook injects the identity's token file and env (D58)
+        {{- end }}
       annotations:
         checksum/settings: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
@@ -44,6 +47,9 @@ spec:
         queueName: {{ .Values.keda.queue.name }}
         queueLength: "1"
         activationQueueLength: "0"
+        {{- with .Values.keda.queue.accountName }}
+        accountName: {{ . | quote }} # Azure mode: KEDA's workload identity, no connection (D58)
+        {{- end }}
       authenticationRef:
         kind: ClusterTriggerAuthentication
         name: {{ .Values.keda.queue.clusterTriggerAuthentication }}
