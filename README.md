@@ -130,6 +130,6 @@ The same app runs as a tenant of [secure-ai-platform](https://github.com/salmana
 
 Two scripted meetings spoken by Piper with three voices ([eval/meetings](eval/meetings), D7) and the results in [docs/evidence](docs/evidence). Synthetic audio says nothing about real rooms, accents or people talking over each other; M3 added real meetings from the AMI corpus (CC BY 4.0) to the evaluation, with the results in D33. One finding already shaped the code: Whisper's own sliding window silently dropped whole lines in some runs of the same meeting, so long recordings are cut at pauses instead (D13).
 
-Design choices and their reasons: [docs/decisions.md](docs/decisions.md) ([index](docs/decisions-index.md)); the state at the close is D53.
+Design choices and their reasons: [docs/decisions.md](docs/decisions.md) ([index](docs/decisions-index.md)); the state at the close is D53. The story in one page: [docs/case-study.md](docs/case-study.md).
 
 MIT licence ([LICENSE](LICENSE)).
